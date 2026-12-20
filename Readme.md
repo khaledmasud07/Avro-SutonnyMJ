@@ -1,3 +1,20 @@
+# Avro Keyboard for SutonnyMJ · Win64 RC2
+
+This independent MPL-2.0 fork of [Avro Keyboard](https://github.com/mugli/Avro-Keyboard/tree/6766d27fd2c7b41d0ce77fe872f90d2f6348c3b1) adjusts legacy Bengali output for SutonnyMJ. It enables portable mode, uses a process-private preview font and leaves the Windows keyboard hook timeout unchanged.
+
+## Build and test
+
+1. Use a fresh checkout with Delphi 13 Community Edition on Windows. Copy assets/docs, fonts, icons and images into build. Copy assets/keyboard-layouts into build/Keyboard Layouts and assets/skins into build/Skin. Copy assets/autodict.dct, assets/Database.db3 and LICENSE.txt into build. Copy assets/fonts/Siyamrupali.ttf into build/Virtual Font.
+2. Start build-ce.bat. Open WholeProject.groupproj, select Release and Windows 64-bit for all six projects, then choose Project > Build All. The batch file renames the outputs.
+3. Run Avro Keyboard.exe from the writable build folder. Enable Bangla phonetic input. Select ANSI/Bijoy output and choose a separately installed SutonnyMJ font in the editor.
+4. Compare TUnicodeToBijoy2000.Convert with the Expected column in converter-tests.tsv using exact string equality. All 330 cases matched in an isolated Delphi test. Physical keyboard input and Word rendering still need confirmation.
+
+## Signing status and proposed policy
+
+RC2 is unsigned. No signing provider has approved this fork. Before requesting production signatures, maintainers must document the reviewers and release approvers, enable MFA, review source and build changes, and verify an automated build from a public release commit. Only the five executables and AvroSpell.dll produced by that build are candidates for signing. Validate timestamps and signatures before packaging.
+
+## Upstream documentation
+
 # Avro Keyboard
 
 Unicode compliant open source Bangla typing software (IME).
