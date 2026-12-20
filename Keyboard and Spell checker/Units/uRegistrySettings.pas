@@ -109,19 +109,9 @@ uses
 
 procedure LoadSettingsFromFile;
 var
-  Reg: TMyRegistry;
   XML: TXMLSetting;
 begin
-  Reg := TMyRegistry.create;
-  Reg.RootKey := HKEY_CURRENT_USER;
-
-  if Reg.OpenKey('Control Panel\Desktop', True) = True then
-  begin
-    Reg.WriteInteger('LowLevelHooksTimeout', 5000);
-  end;
-
-  Reg.Free;
-
+  // Do not change the user's system-wide keyboard timeout.
   XML := TXMLSetting.create;
   XML.LoadXMLData;
 
