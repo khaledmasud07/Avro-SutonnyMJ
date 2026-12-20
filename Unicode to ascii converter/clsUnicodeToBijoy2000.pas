@@ -16,6 +16,7 @@ type
     private
       fUniText:       string;
       fConvertedText: string;
+      function ConvertCore(const UniText: string): string;
       procedure ReArrangeKars;
       procedure ReArrangeReph;
       procedure ReplaceFullForms;
@@ -403,12 +404,12 @@ begin
   fConvertedText := ReplaceStr(fConvertedText, zwj, '');
   fConvertedText := ReplaceStr(fConvertedText, zwnj, '');
   // Warning: Hardcoded conversion
-  fConvertedText := ReplaceStr(fConvertedText, 'n�', 'n�');
-  fConvertedText := ReplaceStr(fConvertedText, 'K�', 'K�');
-  fConvertedText := ReplaceStr(fConvertedText, '�y', '�z');
+  fConvertedText := ReplaceStr(fConvertedText, 'nè', 'nœ');
+  fConvertedText := ReplaceStr(fConvertedText, 'Kœ', 'Kè');
+  fConvertedText := ReplaceStr(fConvertedText, '¶y', '¶z');
   fConvertedText := ReplaceStr(fConvertedText, 'Rz', 'Ry');
-  fConvertedText := ReplaceStr(fConvertedText, 'R�', 'R~');
-  fConvertedText := ReplaceStr(fConvertedText, 'R�', 'R�');
+  fConvertedText := ReplaceStr(fConvertedText, 'R‚', 'R~');
+  fConvertedText := ReplaceStr(fConvertedText, 'R…', 'R„');
 end;
 
 procedure TUnicodeToBijoy2000.ReplaceFullForms;
@@ -461,7 +462,7 @@ begin
   fConvertedText := ReplaceStr(fConvertedText, b_Nn + b_Hasanta + b_dd, A_NN_Dd);
   fConvertedText := ReplaceStr(fConvertedText, b_t + b_Hasanta + b_t, A_T_T);
   fConvertedText := ReplaceStr(fConvertedText, b_t + b_Hasanta + b_Th, A_T_Th);
-  fConvertedText := ReplaceStr(fConvertedText, b_t + b_Hasanta + b_m, A_T_M);
+  fConvertedText := ReplaceStr(fConvertedText, b_t + b_Hasanta + b_m, #$005A#$00A5);
   fConvertedText := ReplaceStr(fConvertedText, b_d + b_Hasanta + b_d, A_D_D);
   fConvertedText := ReplaceStr(fConvertedText, b_d + b_Hasanta + b_dh, A_D_Dh);
   fConvertedText := ReplaceStr(fConvertedText, b_d + b_Hasanta + b_b, A_D_B);
@@ -477,7 +478,7 @@ begin
   fConvertedText := ReplaceStr(fConvertedText, b_b + b_Hasanta + b_j, A_B_J);
   fConvertedText := ReplaceStr(fConvertedText, b_b + b_Hasanta + b_d, A_B_D);
   fConvertedText := ReplaceStr(fConvertedText, b_b + b_Hasanta + b_dh, A_B_Dh);
-  fConvertedText := ReplaceStr(fConvertedText, b_m + b_Hasanta + b_n, A_M_N);
+  fConvertedText := ReplaceStr(fConvertedText, b_m + b_Hasanta + b_n, #$00A4#$0153);
   fConvertedText := ReplaceStr(fConvertedText, b_m + b_Hasanta + b_ph, A_M_Ph);
   fConvertedText := ReplaceStr(fConvertedText, b_L + b_Hasanta + b_K, A_L_K);
   fConvertedText := ReplaceStr(fConvertedText, b_L + b_Hasanta + b_g, A_L_G);
@@ -493,7 +494,7 @@ begin
   fConvertedText := ReplaceStr(fConvertedText, b_ss + b_Hasanta + b_ph, A_Ss_Ph);
   fConvertedText := ReplaceStr(fConvertedText, b_s + b_Hasanta + b_kh, A_S_Kh);
   fConvertedText := ReplaceStr(fConvertedText, b_s + b_Hasanta + b_tt, A_S_Tt);
-  fConvertedText := ReplaceStr(fConvertedText, b_s + b_Hasanta + b_n, A_S_N);
+  fConvertedText := ReplaceStr(fConvertedText, b_s + b_Hasanta + b_n, #$006D#$0153);
   fConvertedText := ReplaceStr(fConvertedText, b_s + b_Hasanta + b_ph, A_S_Ph);
   fConvertedText := ReplaceStr(fConvertedText, b_h + b_Hasanta + b_n, A_H_N);
   fConvertedText := ReplaceStr(fConvertedText, b_h + b_Hasanta + b_m, A_H_M);
@@ -515,6 +516,32 @@ end;
 { =============================================================================== }
 
 function TUnicodeToBijoy2000.Convert(const UniText: string): string;
+var
+  First, Last: Integer;
+  function IsEdge(C: Char): Boolean;
+  begin
+    case C of
+      #9, #10, #13, ' ', ',', '.', '!', '?', ':', ';', '(', ')', '[', ']', #$0964, #$00A0: Result := True;
+    else
+      Result := False;
+    end;
+  end;
+begin
+  // Keep punctuation out of the whole-token exceptions.
+  First := 1;
+  Last := Length(UniText);
+  while First <= Last do
+    if IsEdge(UniText[First]) then Inc(First) else Break;
+  while Last >= First do
+    if IsEdge(UniText[Last]) then Dec(Last) else Break;
+  if (First > Last) or ((First = 1) and (Last = Length(UniText))) then
+    Exit(ConvertCore(UniText));
+  Result := ConvertCore(Copy(UniText, 1, First - 1));
+  Result := Result + ConvertCore(Copy(UniText, First, Last - First + 1));
+  Result := Result + ConvertCore(Copy(UniText, Last + 1, Length(UniText) - Last));
+end;
+
+function TUnicodeToBijoy2000.ConvertCore(const UniText: string): string;
 begin
   if UniText = '' then
   begin
@@ -534,6 +561,38 @@ begin
   SecondHalfForms;
   Consonants;
   FinalTouch;
+     { Independent SutonnyMJ mapping changes, 2026-12-19. MPL 2.0.
+       Resolve original glyph collisions before substituting the final forms.
+       Do not apply the legacy byte substitutions to pasted Latin text. }
+     If (Pos(#$09CD, UniText) > 0) Or (Pos(#$09C1, UniText) > 0) Or (Pos(#$09C2, UniText) > 0) Then Begin
+          fConvertedText := ReplaceStr(fConvertedText, #$0161#$2014#$00A1, #$0161#$005A#$00A1);
+          fConvertedText := ReplaceStr(fConvertedText, #$0161#$2014, #$0161#$00CD);
+          fConvertedText := ReplaceStr(fConvertedText, #$00AF#$2014, #$00AF#$00CD);
+          fConvertedText := ReplaceStr(fConvertedText, #$00AF#$2019, #$00AF#$005F);
+          fConvertedText := ReplaceStr(fConvertedText, #$004B#$00AC, #$004B#$00F8);
+          fConvertedText := ReplaceStr(fConvertedText, #$0050#$201A, #$0050#$007E);
+          fConvertedText := ReplaceStr(fConvertedText, #$004B#$201A, #$004B#$00E5);
+          fConvertedText := ReplaceStr(fConvertedText, #$004B#$00A8#$0079, #$004B#$007A#$00A8);
+          fConvertedText := ReplaceStr(fConvertedText, #$0065#$00A8#$0079, #$0065#$007A#$00A8);
+          fConvertedText := ReplaceStr(fConvertedText, #$006D#$00A8#$0079, #$006D#$007A#$00A8);
+          fConvertedText := ReplaceStr(fConvertedText, #$0060#$00A8#$0079, #$0060#$0079#$00A8);
+          fConvertedText := ReplaceStr(fConvertedText, #$0069#$201C#$2021#$0067, #$0069#$00E6#$2020#$0067);
+          fConvertedText := ReplaceStr(fConvertedText, #$0069#$201C, #$0069#$00E6);
+          fConvertedText := ReplaceStr(fConvertedText, #$00AA#$201C, #$00AA#$00E6);
+          fConvertedText := ReplaceStr(fConvertedText, #$00D6#$201C, #$00D6#$00E6);
+          fConvertedText := ReplaceStr(fConvertedText, #$00CE#$201C, #$00CE#$00E6);
+          fConvertedText := ReplaceStr(fConvertedText, #$0065#$2212#$201C, #$0065#$00F8#$00E6);
+          fConvertedText := ReplaceStr(fConvertedText, #$0065#$00A8#$00A9#$0076, #$0065#$00AA#$00A8#$0076);
+          fConvertedText := ReplaceStr(fConvertedText, #$0047#$005A#$2021#$0060#$0026#$0063#$00D6#$0077#$00B6#$2021#$005A, #$0047#$005A#$0060#$0026#$2020#$0063#$00D6#$0077#$00B6#$2021#$005A);
+          fConvertedText := ReplaceStr(fConvertedText, #$2212, #$00F8);
+     End;
+     If UniText = #$098F#$09A4#$09A6#$09CD Then fConvertedText := #$0047#$005A#$0060#$0026;
+     If UniText = #$09A8#$09CD#$09A4#$09CB Then fConvertedText := #$2021#$0161#$00CD#$0076;
+     If UniText = #$2013 Then fConvertedText := #$00D0;
+     If UniText = #$0994#$002D Then fConvertedText := #$004A#$00F8#$002D;
+     {$IFDEF AlternateDru}
+     If UniText = #$09A6#$09CD#$09B0#$09C1#$09A4 Then fConvertedText := #$0060#$00D6#$00E6#$005A;
+     {$ENDIF}
   Result := fConvertedText;
 end;
 
@@ -692,8 +751,8 @@ begin
 
   fConvertedText := wSTmp;
 
-  fConvertedText := ReplaceStr(fConvertedText, string('�'), A_StartDoubleQuote);
-  fConvertedText := ReplaceStr(fConvertedText, string('�'), A_EndDoubleQuote);
+  fConvertedText := ReplaceStr(fConvertedText, string('“'), A_StartDoubleQuote);
+  fConvertedText := ReplaceStr(fConvertedText, string('”'), A_EndDoubleQuote);
 
 end;
 
